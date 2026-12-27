@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPK AHP Studio — Sistem Pendukung Keputusan Multikriteria</title>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            primary: {
+              DEFAULT: '#2563EB',
+              dark: '#1E40AF',
+              light: '#EFF6FF',
+            },
+            surface: '#F4F6FB',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Mobile Drawer Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-xs lg:hidden"></div>
+
+  <!-- Sidebar Navigasi -->
+  <aside id="sidebar" class="glass-sidebar fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col transition-transform duration-200 lg:translate-x-0">
+    <!-- Brand -->
+    <div class="flex items-center justify-between border-b border-slate-200/80 px-5 py-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-md shadow-blue-600/20">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-slate-900">SPK AHP Studio</h1>
+          <p class="text-[11px] font-medium text-slate-500">Multikriteria · Sub-CPMK 4</p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Tutup menu">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" id="sidebar-nav">
+      <!-- Rendered via JS -->
+    </nav>
+
+    <!-- Bottom Info & Quick Backup -->
+    <div class="border-t border-slate-200/80 p-4">
+      <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-2">
+          <span>Penyimpanan Lokal</span>
+          <span class="inline-flex items-center gap-1 text-emerald-600"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Aktif</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportJSON()" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition">Export JSON</button>
+          <label class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-center text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition">
+            Import JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div id="main-wrapper" class="flex min-h-screen flex-col lg:ml-72">
+    <!-- Compact Top Header -->
+    <header id="app-header" class="glass-header sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" class="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden" aria-label="Buka menu">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="header-case-title" class="truncate text-sm font-bold text-slate-900 sm:text-base">Seleksi Penerima Beasiswa Prestasi</h2>
+            <span id="header-cr-badge" class="hidden sm:inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold font-mono-num"></span>
+          </div>
+          <p class="truncate text-[11px] text-slate-500">Metode Analytical Hierarchy Process (AHP) · Saaty Scale 1–9</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Preset Switcher -->
+        <select id="preset-select" onchange="switchPreset(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none">
+          <option value="beasiswa">Preset: Beasiswa Prestasi</option>
+          <option value="karyawan">Preset: Karyawan Terbaik</option>
+          <option value="supplier">Preset: Supplier Bahan Baku</option>
+        </select>
+
+        <!-- Decimals Switcher -->
+        <select id="decimal-select" onchange="setDecimals(this.value)" title="Jumlah desimal perhitungan" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold font-mono-num text-slate-700 shadow-xs focus:border-blue-500 focus:outline-none">
+          <option value="4">4 desimal</option>
+          <option value="5">5 desimal</option>
+          <option value="6">6 desimal</option>
+        </select>
+
+        <button onclick="confirmResetData()" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          Reset
+        </button>
+
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/></svg>
+          Cetak
+        </button>
+      </div>
+    </header>
+
+    <!-- Print Only Header -->
+    <div class="print-only-header mb-6 border-b border-slate-300 pb-4">
+      <h1 class="text-xl font-bold text-slate-900">Laporan Hasil SPK AHP Studio</h1>
+      <p id="print-case-subtitle" class="text-sm text-slate-600"></p>
+      <p id="print-date" class="text-xs text-slate-500 mt-1"></p>
+    </div>
+
+    <!-- Main Dynamic Content -->
+    <main id="content-area" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+      <!-- Rendered dynamically via JS -->
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="no-print border-t border-slate-200/70 px-6 py-4 text-center text-xs text-slate-500">
+      SPK AHP Studio — Implementasi Metode Analytical Hierarchy Process (AHP) untuk Tugas Sub-CPMK 4 Sistem Pendukung Keputusan.
+    </footer>
+  </div>
+
+  <!-- Custom Modal (Confirm / Edit) -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+    <div class="glass-card w-full max-w-md bg-white p-6 shadow-2xl">
+      <h3 id="modal-title" class="text-base font-bold text-slate-900"></h3>
+      <div id="modal-body" class="mt-3 text-sm text-slate-600"></div>
+      <div id="modal-actions" class="mt-5 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
